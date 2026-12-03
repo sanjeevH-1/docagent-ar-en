@@ -1,22 +1,10 @@
----
-title: Bilingual Document AI Agent
-emoji: 📄
-colorFrom: blue
-colorTo: green
-sdk: gradio
-sdk_version: 6.33.0
-python_version: "3.12"
-app_file: app.py
-pinned: false
-license: mit
-short_description: Q&A and field extraction for EN/AR invoices and contracts
----
-
 # Bilingual Document AI Agent (English and Arabic)
 
 An AI agent that reads **English and Arabic invoices and contracts**, **extracts key fields**, and **answers
-questions with page citations**. It runs on the **free Gemini API tier** and deploys to a **free Hugging Face
-Space**, so it costs nothing to run.
+questions with page citations**. It runs on the **free Gemini API tier** and deploys to **Render's free plan** in one
+click, so it costs nothing to run.
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/sanjeevH-1/docagent-ar-en)
 
 [![tests](https://github.com/sanjeevH-1/docagent-ar-en/actions/workflows/tests.yml/badge.svg)](https://github.com/sanjeevH-1/docagent-ar-en/actions/workflows/tests.yml)
 ![python](https://img.shields.io/badge/python-3.12-blue)
@@ -70,7 +58,7 @@ the Gemini SDK. That has two benefits:
 
 Rate-limit errors (`429`) are retried with backoff, then shown as a clear message in the UI.
 
-**6. Interfaces**: a Gradio app ([`app.py`](app.py), the Space entry point) and a FastAPI REST API
+**6. Interfaces**: a Gradio app ([`app.py`](app.py), the web entry point) and a FastAPI REST API
 ([`docagent/api.py`](docagent/api.py)). Each visitor to the Gradio app gets their own document store, so
 uploads are never shared between users.
 
@@ -114,25 +102,23 @@ The 24 tests run fully offline: no API key, no network. They cover Arabic normal
 re-ordering, search in both languages, field extraction for every sample, the agent loop (tool calls, bad
 arguments, step limit, citation checks) and the REST API. GitHub Actions runs them on every push.
 
-## Deploy to Hugging Face Spaces (free)
+## Deploy for free on Render
 
-The repo is already set up as a Gradio Space. The YAML block at the top of this README is the Space config.
+The repo includes a [`render.yaml`](render.yaml) Blueprint: one web service on Render's free plan. No credit card needed.
 
-1. Create a new Space at <https://huggingface.co/new-space>. Choose **Gradio** as the SDK and the free
-   **CPU basic** hardware.
-2. Upload the code with the Hugging Face CLI. It handles the binary sample PDFs and images, which a plain
-   `git push` to a Space rejects unless Git LFS/Xet is set up:
-   ```bash
-   pip install -U huggingface_hub
-   hf auth login                      # paste a write token from https://huggingface.co/settings/tokens
-   hf upload <hf-username>/docagent-ar-en . . --repo-type=space \
-      --exclude ".git/*" ".github/*" "tests/*" "*.pyc"
-   ```
-3. Optional: add `GEMINI_API_KEY` under **Settings → Variables and secrets**.
-   * **No secret**: visitors run offline mode or paste their own key. Your quota is never used.
-   * **With a secret**: every visitor shares your free-tier quota. That works for a demo but can hit rate limits.
+1. Click **Deploy to Render** at the top of this README, and sign in to Render with GitHub.
+2. Click **Deploy Blueprint**. The first build takes a few minutes. You then get a public URL like
+   `https://docagent-ar-en.onrender.com`.
 
-The Space builds from `requirements.txt` and starts `app.py`.
+Every push to `main` redeploys the app. On the free plan, the service sleeps after 15 minutes without visitors,
+so the first visit after a pause takes about a minute to wake it. The app uses about 270 MB of the 512 MB free memory.
+
+**Gemini key:** leave it unset, and visitors either paste their own key in the app or use offline mode. Your
+free quota is never shared. To use your own key on the demo, add `GEMINI_API_KEY` under the service's
+**Environment** tab in Render.
+
+**Other hosts:** the app is a standard Python web server (`python app.py`, listens on `$PORT`), so any host that
+runs Python works. For example, it also runs unchanged as a Gradio Space on Hugging Face.
 
 ## Sample data
 
