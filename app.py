@@ -1,4 +1,4 @@
-"""Gradio UI. This is the Hugging Face Spaces entry point: `python app.py`."""
+"""Gradio UI. Entry point for any host: `python app.py` (listens on $PORT, default 7860)."""
 
 from __future__ import annotations
 
@@ -11,34 +11,34 @@ import tempfile
 import gradio as gr
 from PIL import Image
 
+from docagent import ui
 from docagent.agent import Answer, DocAgent
 from docagent.ingest import render_page_png
 from docagent.llm import DEFAULT_MODEL, GeminiLLM, LLMError
 from docagent.store import DocumentStore
 
+REPO_URL = "https://github.com/sanjeevH-1/docagent-ar-en"
+MODELS = [DEFAULT_MODEL, "gemini-3.5-flash", "gemini-3.8-flash", "gemini-2.5-flash"]
+MODELS = list(dict.fromkeys(MODELS))
+
 # Samples are parsed once at start-up; each browser session gets its own copy,
 # so one visitor's uploads are never visible to another.
 SAMPLE_STORE = DocumentStore()
 SAMPLE_STORE.add_samples()
+N_PAGES = sum(len(d.pages) for d in SAMPLE_STORE.docs.values())
 
 EXAMPLES = [
     "What is the total amount due on the Arabic invoice, and when is it due?",
     "Compare the termination notice periods in the two contracts.",
-    "Which invoices charge VAT, and at what rate?",
     "ما هي مدة عقد الصيانة وكم قيمته؟",
+    "Which invoices charge VAT, and at what rate?",
     "What happens if the Saudi invoice is paid late?",
-    "Who signed the master services agreement?",
+    "Who signed the master services agreement, and when?",
 ]
 
-INTRO = """
-# 📄 Bilingual Document AI Agent: English & Arabic invoices and contracts
-Upload PDFs (or use the built-in **synthetic** samples), pull out key fields, and ask questions.
-Every answer cites the page it came from, and each citation is checked against the pages the agent actually read.
-
-* **With a Gemini API key** (free from [Google AI Studio](https://aistudio.google.com/apikey)): full agent with tool use, LLM extraction, and transcription of scanned pages.
-* **Without a key**: offline mode with Arabic-aware keyword search and rule-based extraction.
-
-The sample documents are made up. Please don't upload confidential documents to a public demo.
+CHAT_PLACEHOLDER = """
+### Ask anything about the documents
+English or Arabic, one document or several. Every answer cites its pages, e.g. `[contract.pdf p.3]`.
 """
 
 
@@ -53,33 +53,77 @@ def get_llm(key: str, model: str):
     return GeminiLLM(api_key=key, model=(model or "").strip() or DEFAULT_MODEL)
 
 
-def mode_line(key: str, model: str) -> str:
+def status(key: str, model: str) -> str:
     if (key or "").strip():
-        return f"🟢 Agent mode: Gemini `{model or DEFAULT_MODEL}` (your key, used only for this session)"
+        return ui.status_pill(True, model or DEFAULT_MODEL, "your key, this session only")
     if os.environ.get("GEMINI_API_KEY"):
-        return f"🟢 Agent mode: Gemini `{model or DEFAULT_MODEL}` (Space key)"
-    return "🟡 Offline mode: keyword search and rule-based extraction. Add a Gemini key for the full agent."
+        return ui.status_pill(True, model or DEFAULT_MODEL, "demo key")
+    return ui.status_pill(False, "", "")
 
 
 def page_image(store: DocumentStore, doc_id: str, page: int) -> Image.Image | None:
     doc = store.docs.get(doc_id)
     if not doc or not (1 <= page <= len(doc.pages)):
         return None
-    return Image.open(io.BytesIO(render_page_png(doc.path, page, zoom=1.5)))
+    return Image.open(io.BytesIO(render_page_png(doc.path, page, zoom=1.6)))
 
 
 # ---------------------------------------------------------------------------
-# Documents tab
+# Ask
 # ---------------------------------------------------------------------------
-def doc_table(store: DocumentStore) -> list[list]:
-    return [[d["document"], d["type"], d["language"], d["pages"], d["ocr_pages"]] for d in store.listing()]
+def ask(question: str, chat: list, store: DocumentStore, key: str, model: str):
+    question = (question or "").strip()
+    chat = chat or []
+    if not question:
+        yield chat, "", gr.skip(), gr.skip(), gr.skip()
+        return
+    # show the question at once, with a thinking bubble
+    pending = chat + [{"role": "user", "content": question},
+                      {"role": "assistant", "content": "_Searching the documents…_"}]
+    yield pending, "", gr.skip(), gr.skip(), gr.skip()
+
+    history = []
+    for i in range(0, len(chat) - 1, 2):
+        if chat[i]["role"] == "user" and chat[i + 1]["role"] == "assistant":
+            history.append((str(chat[i]["content"]), str(chat[i + 1]["content"])))
+    try:
+        ans = DocAgent(store, get_llm(key, model)).ask(question, history)
+    except LLMError as e:
+        ans = Answer(f"⚠️ {e}", mode="error")
+    gallery = [(page_image(store, c.document, c.page), f"{c.document} · p.{c.page}")
+               for c in ans.citations if c.document in store.docs][:4]
+    final = chat + [{"role": "user", "content": question}, {"role": "assistant", "content": ans.text}]
+    yield final, "", ui.sources_html(ans), gallery, ui.trace_html(ans)
 
 
-def refresh(store: DocumentStore):
+def clear_chat():
+    return [], ui.sources_html(None), [], ui.trace_html(None)
+
+
+# ---------------------------------------------------------------------------
+# Extract
+# ---------------------------------------------------------------------------
+def run_extract(store: DocumentStore, doc_id: str, key: str, model: str):
+    if doc_id not in store.docs:
+        return ui.fields_html(None), None, None
+    note = ""
+    try:
+        ex = store.extraction(doc_id, get_llm(key, model))
+    except LLMError as e:
+        ex = store.extraction(doc_id, None)
+        note = f"{e} Showing rule-based extraction instead."
+    out = os.path.join(tempfile.gettempdir(), f"{os.path.splitext(doc_id)[0]}.fields.json")
+    with open(out, "w", encoding="utf-8") as fh:
+        json.dump(ex.as_dict(), fh, ensure_ascii=False, indent=2)
+    return ui.fields_html(ex, note), out, page_image(store, doc_id, 1)
+
+
+# ---------------------------------------------------------------------------
+# Documents
+# ---------------------------------------------------------------------------
+def doc_choices(store: DocumentStore):
     names = list(store.docs)
-    first = names[0] if names else None
-    dd = gr.update(choices=names, value=first)
-    return doc_table(store), dd, dd
+    return gr.update(choices=names, value=names[0] if names else None)
 
 
 def upload(files, store: DocumentStore, key: str, model: str):
@@ -93,149 +137,111 @@ def upload(files, store: DocumentStore, key: str, model: str):
         try:
             doc = store.add(path, llm=llm)
             empty = sum(1 for p in doc.pages if not p.text)
-            note = f" ({empty} page(s) have no text: add a Gemini key to transcribe scanned pages)" if empty else ""
-            msgs.append(f"✅ {doc.doc_id}: {len(doc.pages)} page(s), language: {doc.lang}{note}")
+            note = f" · {empty} page(s) without text (add a Gemini key to read scans)" if empty else ""
+            msgs.append(f"✅ **{doc.doc_id}**: {len(doc.pages)} page(s){note}")
         except Exception as e:  # show the reason instead of a generic error
-            msgs.append(f"❌ {os.path.basename(path)}: {e}")
-    return (store, "\n\n".join(msgs) or "No files.", *refresh(store))
+            msgs.append(f"❌ **{os.path.basename(path)}**: {e}")
+    dd = doc_choices(store)
+    return store, "\n\n".join(msgs) or "No files.", ui.library_html(store.listing()), dd, dd
 
 
 def reset(store: DocumentStore):
     store = new_store()
-    return (store, "Reset to the 5 sample documents.", *refresh(store))
+    dd = doc_choices(store)
+    return store, "Reset to the sample documents.", ui.library_html(store.listing()), dd, dd
 
 
 def view_page(store: DocumentStore, doc_id: str, page: float):
-    page = int(page or 1)
     doc = store.docs.get(doc_id)
     if not doc:
-        return None, ""
-    page = max(1, min(page, len(doc.pages)))
-    return page_image(store, doc_id, page), doc.pages[page - 1].text
-
-
-# ---------------------------------------------------------------------------
-# Extract tab
-# ---------------------------------------------------------------------------
-def run_extract(store: DocumentStore, doc_id: str, key: str, model: str):
-    if doc_id not in store.docs:
-        return [], "Pick a document.", None
-    try:
-        ex = store.extraction(doc_id, get_llm(key, model))
-    except LLMError as e:
-        ex = store.extraction(doc_id, None)
-        warn = f"⚠️ {e} Falling back to rule-based extraction.\n\n"
-    else:
-        warn = ""
-    head = f"{warn}**Type:** {ex.doc_type} · **Language:** {ex.language} · **Mode:** {ex.mode}"
-    if ex.summary_en:
-        head += f"\n\n**Summary:** {ex.summary_en}"
-    out = os.path.join(tempfile.gettempdir(), f"{os.path.splitext(doc_id)[0]}.fields.json")
-    with open(out, "w", encoding="utf-8") as fh:
-        json.dump(ex.as_dict(), fh, ensure_ascii=False, indent=2)
-    return ex.as_rows(), head, out
-
-
-# ---------------------------------------------------------------------------
-# Ask tab
-# ---------------------------------------------------------------------------
-def format_sources(ans: Answer) -> str:
-    if not ans.citations:
-        return "_No citations in this answer._"
-    lines = []
-    for c in ans.citations:
-        mark = "✅ verified" if c.verified else "⚠️ not among the pages the agent read"
-        snippet = c.snippet.replace("\n", " ")[:220]
-        lines.append(f"**{c.document} · page {c.page}** ({mark})\n> {snippet}…")
-    return "\n\n".join(lines)
-
-
-def format_trace(ans: Answer) -> str:
-    if not ans.steps:
-        return f"_Mode: {ans.mode}. No tool calls._"
-    rows = [f"{i}. `{s.tool}({json.dumps(s.args, ensure_ascii=False)})` → {s.summary}" for i, s in enumerate(ans.steps, 1)]
-    return f"_Mode: {ans.mode}_\n\n" + "\n".join(rows)
-
-
-def ask(question: str, chat: list, store: DocumentStore, key: str, model: str):
-    question = (question or "").strip()
-    if not question:
-        return chat, "", "", [], ""
-    history = []
-    msgs = chat or []
-    for i in range(0, len(msgs) - 1, 2):
-        if msgs[i]["role"] == "user" and msgs[i + 1]["role"] == "assistant":
-            history.append((str(msgs[i]["content"]), str(msgs[i + 1]["content"])))
-    try:
-        ans = DocAgent(store, get_llm(key, model)).ask(question, history)
-    except LLMError as e:
-        ans = Answer(f"⚠️ {e}", mode="error")
-    gallery = [(page_image(store, c.document, c.page), f"{c.document} p.{c.page}") for c in ans.citations if c.document in store.docs][:4]
-    chat = msgs + [{"role": "user", "content": question}, {"role": "assistant", "content": ans.text}]
-    return chat, "", format_sources(ans), gallery, format_trace(ans)
+        return None, "", gr.update()
+    page = max(1, min(int(page or 1), len(doc.pages)))
+    return page_image(store, doc_id, page), doc.pages[page - 1].text, gr.update(maximum=len(doc.pages))
 
 
 # ---------------------------------------------------------------------------
 # Layout
 # ---------------------------------------------------------------------------
+first_doc = next(iter(SAMPLE_STORE.docs))
+
 with gr.Blocks(title="Bilingual Document AI Agent") as demo:
     store = gr.State(new_store)
-    gr.Markdown(INTRO)
-    with gr.Accordion("⚙️ Gemini settings", open=False):
-        with gr.Row():
-            api_key = gr.Textbox(label="Gemini API key (optional, kept only in this browser session)", type="password", scale=3)
-            model = gr.Textbox(label="Model", value=DEFAULT_MODEL, scale=1)
-    mode = gr.Markdown(mode_line("", DEFAULT_MODEL))
-    api_key.change(mode_line, [api_key, model], mode)
-    model.change(mode_line, [api_key, model], mode)
 
-    with gr.Tab("💬 Ask"):
+    gr.HTML(ui.hero(len(SAMPLE_STORE.docs), N_PAGES, REPO_URL))
+    with gr.Row(equal_height=True):
+        pill = gr.HTML(status("", DEFAULT_MODEL))
+    with gr.Accordion("⚙️ Settings · bring your own Gemini key (optional)", open=False):
         with gr.Row():
-            with gr.Column(scale=3):
-                chatbot = gr.Chatbot(height=430, label="Conversation", buttons=["copy"])
-                with gr.Row():
-                    q = gr.Textbox(placeholder="Ask in English or Arabic…", show_label=False, scale=5)
-                    send = gr.Button("Ask", variant="primary", scale=1)
-                gr.Examples(EXAMPLES, inputs=q)
-                clear = gr.Button("Clear conversation", size="sm")
-            with gr.Column(scale=2):
-                gr.Markdown("### Sources")
-                sources = gr.Markdown()
-                cited = gr.Gallery(label="Cited pages", columns=2, height=300)
-                with gr.Accordion("Agent trace", open=False):
-                    trace = gr.Markdown()
-        send.click(ask, [q, chatbot, store, api_key, model], [chatbot, q, sources, cited, trace])
-        q.submit(ask, [q, chatbot, store, api_key, model], [chatbot, q, sources, cited, trace])
-        clear.click(lambda: ([], "", [], ""), None, [chatbot, sources, cited, trace])
+            api_key = gr.Textbox(label="Gemini API key", type="password", scale=3,
+                                 placeholder="Paste a free key from aistudio.google.com/apikey. It's kept in this browser session only.")
+            model = gr.Dropdown(MODELS, value=DEFAULT_MODEL, label="Model", allow_custom_value=True, scale=1)
+    for comp in (api_key, model):
+        comp.change(status, [api_key, model], pill)
 
-    with gr.Tab("🧾 Extract fields"):
-        with gr.Row():
-            ex_doc = gr.Dropdown(label="Document", choices=list(SAMPLE_STORE.docs), value=next(iter(SAMPLE_STORE.docs)))
-            ex_btn = gr.Button("Extract", variant="primary")
-        ex_head = gr.Markdown()
-        ex_table = gr.Dataframe(headers=["field", "value", "page", "evidence"], wrap=True, interactive=False)
-        ex_file = gr.File(label="Download JSON")
-        ex_btn.click(run_extract, [store, ex_doc, api_key, model], [ex_table, ex_head, ex_file])
+    with gr.Tabs():
+        # ---------------- Ask ----------------
+        with gr.Tab("💬  Ask the documents"):
+            with gr.Row(equal_height=False):
+                with gr.Column(scale=7):
+                    chatbot = gr.Chatbot(elem_id="chat", height=520, show_label=False, placeholder=CHAT_PLACEHOLDER,
+                                         buttons=["copy"], elem_classes=["bidi"])
+                    with gr.Row(elem_id="ask-row"):
+                        q = gr.Textbox(placeholder="Ask in English or Arabic…  اسأل بالعربية أو الإنجليزية", show_label=False,
+                                       scale=6, lines=1, max_lines=4, elem_classes=["bidi-text"], autofocus=True)
+                        send = gr.Button("Ask ➜", variant="primary", scale=1, elem_id="ask-btn")
+                    gr.Examples(EXAMPLES, inputs=q, label="Try one of these", examples_per_page=6, elem_id="examples")
+                    clear = gr.Button("🗑  New conversation", size="sm", variant="secondary")
+                with gr.Column(scale=5):
+                    gr.HTML('<div class="sec">Sources</div>')
+                    sources = gr.HTML(ui.sources_html(None))
+                    cited = gr.Gallery(label="Cited pages", columns=2, height=260, object_fit="contain", show_label=True)
+                    with gr.Accordion("🧭 How the agent worked", open=False):
+                        trace = gr.HTML(ui.trace_html(None))
+            outs = [chatbot, q, sources, cited, trace]
+            send.click(ask, [q, chatbot, store, api_key, model], outs)
+            q.submit(ask, [q, chatbot, store, api_key, model], outs)
+            clear.click(clear_chat, None, [chatbot, sources, cited, trace])
 
-    with gr.Tab("📂 Documents"):
-        with gr.Row():
-            files = gr.File(label="Upload PDFs or page images", file_count="multiple",
-                            file_types=[".pdf", ".png", ".jpg", ".jpeg", ".webp", ".tif", ".tiff"])
-            with gr.Column():
-                status = gr.Markdown()
-                reset_btn = gr.Button("Reset to sample documents")
-        table = gr.Dataframe(headers=["document", "type", "language", "pages", "ocr pages"],
-                             value=doc_table(SAMPLE_STORE), interactive=False)
-        with gr.Row():
-            pv_doc = gr.Dropdown(label="Preview document", choices=list(SAMPLE_STORE.docs), value=next(iter(SAMPLE_STORE.docs)))
-            pv_page = gr.Number(label="Page", value=1, precision=0, minimum=1)
-        with gr.Row():
-            pv_img = gr.Image(label="Page", height=520)
-            pv_text = gr.Textbox(label="Extracted text", lines=22)
-        files.upload(upload, [files, store, api_key, model], [store, status, table, ex_doc, pv_doc])
-        reset_btn.click(reset, [store], [store, status, table, ex_doc, pv_doc])
-        for ev in (pv_doc.change, pv_page.change):
-            ev(view_page, [store, pv_doc, pv_page], [pv_img, pv_text])
+        # ---------------- Extract ----------------
+        with gr.Tab("🧾  Extract fields"):
+            with gr.Row(equal_height=True):
+                ex_doc = gr.Dropdown(list(SAMPLE_STORE.docs), value=first_doc, label="Document", scale=4)
+                ex_btn = gr.Button("✨ Extract fields", variant="primary", scale=1)
+            with gr.Row(equal_height=False):
+                with gr.Column(scale=8):
+                    ex_out = gr.HTML(ui.fields_html(None))
+                with gr.Column(scale=4):
+                    ex_img = gr.Image(label="Page 1", height=420, interactive=False)
+                    ex_file = gr.File(label="Download fields as JSON")
+            ex_btn.click(run_extract, [store, ex_doc, api_key, model], [ex_out, ex_file, ex_img])
+
+        # ---------------- Documents ----------------
+        with gr.Tab("📂  Documents"):
+            with gr.Row(equal_height=False):
+                with gr.Column(scale=5):
+                    files = gr.File(label="Upload PDFs or page images (EN / AR)", file_count="multiple", height=170,
+                                    file_types=[".pdf", ".png", ".jpg", ".jpeg", ".webp", ".tif", ".tiff"])
+                    up_status = gr.Markdown()
+                    reset_btn = gr.Button("↺  Reset to sample documents", size="sm", variant="secondary")
+                with gr.Column(scale=7):
+                    gr.HTML('<div class="sec">Library</div>')
+                    library = gr.HTML(ui.library_html(SAMPLE_STORE.listing()))
+            gr.HTML('<div class="sec" style="margin-top:12px">Page viewer</div>')
+            with gr.Row():
+                pv_doc = gr.Dropdown(list(SAMPLE_STORE.docs), value=first_doc, label="Document", scale=4)
+                pv_page = gr.Number(label="Page", value=1, precision=0, minimum=1, scale=1)
+            with gr.Row(equal_height=False):
+                pv_img = gr.Image(label="Page image", height=560, interactive=False)
+                pv_text = gr.Textbox(label="Extracted text (what the agent searches)", lines=24, max_lines=24,
+                                     elem_classes=["bidi-text"])
+            files.upload(upload, [files, store, api_key, model], [store, up_status, library, ex_doc, pv_doc])
+            reset_btn.click(reset, [store], [store, up_status, library, ex_doc, pv_doc])
+            for ev in (pv_doc.change, pv_page.change):
+                ev(view_page, [store, pv_doc, pv_page], [pv_img, pv_text, pv_page])
+            demo.load(view_page, [store, pv_doc, pv_page], [pv_img, pv_text, pv_page])
+
+    gr.HTML(ui.footer(REPO_URL))
 
 if __name__ == "__main__":
-    demo.launch(server_name=os.environ.get("HOST", "0.0.0.0"), server_port=int(os.environ.get("PORT", 7860)))
+    demo.launch(server_name=os.environ.get("HOST", "0.0.0.0"), server_port=int(os.environ.get("PORT", 7860)),
+                theme=ui.THEME, css=ui.CSS, head=ui.FONTS_HEAD, show_error=True)

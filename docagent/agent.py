@@ -101,6 +101,8 @@ class DocAgent:
             doc = self.store.resolve(a.get("document")) if a.get("document") else None
             if a.get("document") and doc is None:
                 return {"error": f"Unknown document '{a.get('document')}'. Call list_documents."}, "unknown document"
+            if not str(a.get("query") or "").strip():
+                return {"error": "The 'query' argument is required: pass search keywords as a string."}, "missing query"
             k = max(1, min(int(a.get("top_k") or 4), 8))
             hits = self.store.search(str(a.get("query", "")), k=k, doc_id=doc.doc_id if doc else None)
             for h in hits:

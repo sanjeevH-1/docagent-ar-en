@@ -55,3 +55,10 @@ def test_offline_mode_returns_cited_passages(store):
     assert ans.mode == "offline"
     assert ans.citations and ans.citations[0].document == "contract_en_msa_northwind_bluedune.pdf"
     assert "[contract_en_msa_northwind_bluedune.pdf p.3]" in ans.text
+
+
+def test_search_without_query_returns_error(store):
+    llm = ScriptedLLM([ModelTurn(calls=[ToolCall("search_documents", {"document": AR_INV})]), ModelTurn(text="ok")])
+    ans = DocAgent(store, llm).ask("x")
+    assert ans.steps[0].summary == "missing query"
+    assert "error" in llm.seen[-1]["results"][0][1]

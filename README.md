@@ -98,7 +98,7 @@ pip install -r requirements-dev.txt
 pytest -q
 ```
 
-The 24 tests run fully offline: no API key, no network. They cover Arabic normalisation, right-to-left
+The 27 tests run fully offline: no API key, no network. They cover Arabic normalisation, right-to-left
 re-ordering, search in both languages, field extraction for every sample, the agent loop (tool calls, bad
 arguments, step limit, citation checks) and the REST API. GitHub Actions runs them on every push.
 
