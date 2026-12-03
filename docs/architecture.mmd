@@ -1,0 +1,21 @@
+flowchart TB
+    A["PDF or page image<br/>English · Arabic · mixed"] --> B["PyMuPDF text layer<br/>+ right-to-left line re-ordering"]
+    B -- "scanned page, no text" --> C["Gemini vision transcription"]
+    B --> D["Page-level chunks<br/>each chunk = one citable page"]
+    C --> D
+    D --> E["Arabic-aware normaliser<br/>alef & ta-marbuta variants, diacritics, digits"]
+    E --> F[("BM25 index<br/>runs locally, no API cost")]
+
+    Q["Question in English or Arabic"] --> L{{"Gemini agent<br/>function-calling loop, max 6 steps"}}
+    L <-- "search_documents" --> F
+    L <-- "read_page" --> D
+    L <-- "extract_fields" --> X["Field extractor<br/>JSON schema: value + page + evidence"]
+    X --- D
+
+    L --> V["Citation checker<br/>every file.pdf p.N must be a page the tools returned"]
+    V --> O["Answer + verified sources + cited page images"]
+    O --> G["Gradio UI<br/>Hugging Face Space"]
+    O --> H["FastAPI REST API"]
+
+    classDef llm fill:#e8f0fe,stroke:#4a6ee0;
+    class C,L,X llm;

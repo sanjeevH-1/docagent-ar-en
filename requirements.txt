@@ -1,0 +1,9 @@
+# Runtime (also used by Hugging Face Spaces). Versions are the ones the tests ran against.
+gradio==6.33.0
+google-genai==3.7.0
+pymupdf==2.2
+rank-bm25==0.2.2
+fastapi==0.165.0
+uvicorn==0.54.0
+pydantic==2.13.5
+python-multipart==0.0.32
