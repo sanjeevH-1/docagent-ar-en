@@ -14,4 +14,4 @@ def test_html_escapes_document_and_model_text():
 def test_unverified_citation_is_flagged():
     ans = Answer("x", [Citation("a.pdf", 2, False, "t"), Citation("b.pdf", 1, True, "t")])
     out = sources_html(ans)
-    assert "not read by agent" in out and "verified" in out
+    assert "not read by agent" in out and "checked" in out

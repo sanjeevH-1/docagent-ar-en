@@ -54,7 +54,7 @@ class LLM(Protocol):
 class GeminiLLM:
     """Google Gemini through the `google-genai` SDK. Works with a free AI Studio key."""
 
-    def __init__(self, api_key: str | None = None, model: str | None = None, temperature: float = 0.1):
+    def __init__(self, api_key: str | None = None, model: str | None = None, temperature: float = 0.1, guard: Any = None):
         from google import genai  # imported lazily so offline mode needs no key
 
         key = api_key or os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
@@ -64,6 +64,7 @@ class GeminiLLM:
         self.model = model or DEFAULT_MODEL
         self.name = f"gemini:{self.model}"
         self.temperature = temperature
+        self.guard = guard  # shared limits for the server's demo key; None for a visitor's own key
 
     # -- calls with retry on rate limits (free tier returns 429 quickly) -------
     def _generate(self, contents: Any, config: Any) -> Any:
@@ -71,6 +72,10 @@ class GeminiLLM:
 
         delay = 4.0
         for attempt in range(3):
+            if self.guard is not None:  # every call on the demo key passes the shared limits
+                ok, msg = self.guard.call_wait(max_wait=20)
+                if not ok:
+                    raise LLMError(msg)
             try:
                 return self.client.models.generate_content(model=self.model, contents=contents, config=config)
             except errors.APIError as e:

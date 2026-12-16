@@ -19,7 +19,7 @@ from .extract import Extraction
 FONTS_HEAD = """
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
 """
 
 THEME = gr.themes.Base(
@@ -27,26 +27,35 @@ THEME = gr.themes.Base(
     secondary_hue=gr.themes.colors.teal,
     neutral_hue=gr.themes.colors.slate,
     radius_size=gr.themes.sizes.radius_lg,
-    font=["Inter", "Noto Naskh Arabic", "ui-sans-serif", "system-ui", "sans-serif"],
-    font_mono=["JetBrains Mono", "ui-monospace", "monospace"],
+    font=["Geist", "Noto Naskh Arabic", "ui-sans-serif", "system-ui", "sans-serif"],
+    font_mono=["Geist Mono", "ui-monospace", "monospace"],
 ).set(
-    body_background_fill="#f6f7fb",
-    body_background_fill_dark="#0b1020",
-    block_background_fill="#ffffff",
-    block_background_fill_dark="#121a2e",
-    block_border_color="#e6e8f0",
-    block_border_color_dark="#232c45",
-    block_shadow="0 1px 2px rgba(16,24,40,.04), 0 1px 3px rgba(16,24,40,.06)",
-    button_primary_background_fill="linear-gradient(135deg,#4f46e5,#0d9488)",
-    button_primary_background_fill_hover="linear-gradient(135deg,#4338ca,#0f766e)",
-    button_primary_text_color="#ffffff",
-    input_background_fill="#ffffff",
-    input_background_fill_dark="#0f1629",
+    body_background_fill="#0A0907", body_background_fill_dark="#0A0907",
+    body_text_color="#EDE8DF", body_text_color_dark="#EDE8DF",
+    body_text_color_subdued="#9A9287", body_text_color_subdued_dark="#9A9287",
+    background_fill_primary="#12100D", background_fill_primary_dark="#12100D",
+    background_fill_secondary="#171410", background_fill_secondary_dark="#171410",
+    block_background_fill="rgba(255,255,255,.03)", block_background_fill_dark="rgba(255,255,255,.03)",
+    block_border_color="rgba(255,255,255,.08)", block_border_color_dark="rgba(255,255,255,.08)",
+    block_label_text_color="#9A9287", block_label_text_color_dark="#9A9287",
+    block_label_background_fill="transparent", block_label_background_fill_dark="transparent",
+    block_title_text_color="#EDE8DF", block_title_text_color_dark="#EDE8DF",
+    border_color_primary="rgba(255,255,255,.1)", border_color_primary_dark="rgba(255,255,255,.1)",
+    block_shadow="none", block_shadow_dark="none",
+    button_primary_background_fill="linear-gradient(180deg,#FFD66B,#F5B83D)", button_primary_background_fill_dark="linear-gradient(180deg,#FFD66B,#F5B83D)",
+    button_primary_background_fill_hover="linear-gradient(180deg,#FFE08A,#F7C351)", button_primary_background_fill_hover_dark="linear-gradient(180deg,#FFE08A,#F7C351)",
+    button_primary_text_color="#1A1205", button_primary_text_color_dark="#1A1205",
+    button_secondary_background_fill="rgba(255,255,255,.05)", button_secondary_background_fill_dark="rgba(255,255,255,.05)",
+    button_secondary_text_color="#EDE8DF", button_secondary_text_color_dark="#EDE8DF",
+    input_background_fill="rgba(0,0,0,.35)", input_background_fill_dark="rgba(0,0,0,.35)",
+    input_border_color="rgba(255,255,255,.1)", input_border_color_dark="rgba(255,255,255,.1)",
+    color_accent="#F5B83D", color_accent_soft="rgba(245,184,61,.12)", color_accent_soft_dark="rgba(245,184,61,.12)",
+    link_text_color="#F5C451", link_text_color_dark="#F5C451",
 )
 
 CSS = """
-:root { --ink:#0f172a; --muted:#64748b; --line:#e6e8f0; --card:#fff; --soft:#f1f5f9;
-        --ok:#059669; --ok-bg:#ecfdf5; --warn:#b45309; --warn-bg:#fffbeb; --brand:#4f46e5; --teal:#0d9488; }
+:root, .dark { --ink:#EDE8DF; --muted:#9A9287; --line:rgba(255,255,255,.08); --card:rgba(255,255,255,.03); --soft:rgba(255,255,255,.05);
+        --ok:#5BE3A6; --ok-bg:rgba(91,227,166,.12); --warn:#F5B83D; --warn-bg:rgba(245,184,61,.12); --brand:#F5C451; --teal:#7CC9C0; --hl:rgba(245,196,81,.28); }
 .dark { --ink:#e2e8f0; --muted:#94a3b8; --line:#232c45; --card:#121a2e; --soft:#0f1629;
         --ok:#34d399; --ok-bg:rgba(16,185,129,.12); --warn:#fbbf24; --warn-bg:rgba(245,158,11,.12); }
 .gradio-container { max-width: 1280px !important; margin: 0 auto !important; }
@@ -57,24 +66,45 @@ footer { display:none !important; }
 .message, .bidi-text textarea { font-size: 15px; line-height: 1.65; }
 :lang(ar), [dir=rtl] { font-family: 'Noto Naskh Arabic', Inter, sans-serif; }
 
-/* hero */
-.hero { position:relative; overflow:hidden; border-radius:20px; padding:30px 34px; color:#fff;
-  background: radial-gradient(1200px 300px at 10% -20%, rgba(255,255,255,.18), transparent 60%),
-              linear-gradient(135deg,#312e81 0%,#4f46e5 45%,#0d9488 100%); box-shadow: 0 12px 40px rgba(79,70,229,.25); }
-.hero, .hero * { color:#fff !important; }
-.hero p b { font-weight:700; text-decoration: underline; text-decoration-color: rgba(255,255,255,.35); text-underline-offset: 3px; }
-.hero h1 { font-size: 30px; line-height:1.15; font-weight:800; margin:0 0 8px; letter-spacing:-.02em; color:#fff; }
-.hero h1 .ar { font-family:'Noto Naskh Arabic',serif; font-weight:700; opacity:.95; }
-.hero p { margin:0; max-width: 780px; font-size:15.5px; opacity:.92; color:#fff; }
-.hero .chips { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
-.hero .chip { background: rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.25); padding:5px 12px;
-  border-radius:999px; font-size:12.5px; font-weight:600; backdrop-filter: blur(4px); color:#fff; }
-.hero .stats { display:flex; gap:26px; margin-top:20px; flex-wrap:wrap; }
-.hero .stat b { display:block; font-size:22px; font-weight:800; }
-.hero .stat span { font-size:12px; opacity:.75; text-transform:uppercase; letter-spacing:.06em; }
-.hero .gh { position:absolute; top:22px; right:26px; color:#fff; font-size:13px; font-weight:600; text-decoration:none;
-  border:1px solid rgba(255,255,255,.35); padding:6px 12px; border-radius:999px; background:rgba(0,0,0,.12); }
-@media (max-width: 700px) { .hero { padding:22px 18px; } .hero h1 { font-size:23px; } .hero .gh { position:static; display:inline-block; margin-bottom:10px; } }
+/* hero: words on the left, a page being read on the right */
+body, gradio-app { background: radial-gradient(900px 520px at 85% -10%, rgba(245,184,61,.10), transparent 60%), #0A0907 !important; }
+.hero { position:relative; margin-top:30px; display:grid; grid-template-columns: minmax(0,1.25fr) minmax(0,.75fr); gap:36px; align-items:center;
+  padding:34px 6px 18px; animation: up .9s cubic-bezier(.2,.7,.1,1) both; }
+@keyframes up { from { opacity:0; transform:translateY(14px); filter:blur(6px); } }
+.hero .kick { font:500 12px 'Geist Mono',monospace; letter-spacing:.12em; text-transform:uppercase; color:#F5C451; margin:0 0 14px; }
+.hero h1 { font: 400 54px/1.02 'Instrument Serif', Georgia, serif; letter-spacing:-.02em; margin:0 0 14px; color:#F6F1E8; }
+.hero h1 em { font-style:italic; color:#F5C451; }
+.hero h1 .ar { font-family:'Noto Naskh Arabic',serif; font-size:.5em; color:#9A9287; display:block; margin-top:10px; text-align:left; }
+.hero p { margin:0; max-width:600px; font-size:16px; line-height:1.6; color:#B8B0A4; }
+.hero .chips { display:flex; flex-wrap:wrap; gap:6px 18px; margin-top:20px; }
+.hero .chip { font:500 12.5px 'Geist Mono',monospace; color:#9A9287; display:inline-flex; align-items:center; gap:8px; }
+.hero .chip::before { content:''; width:5px; height:5px; border-radius:50%; background:#F5C451; box-shadow:0 0 8px #F5C451; }
+.hero .stats { display:flex; gap:34px; margin-top:24px; flex-wrap:wrap; }
+.hero .stat b { display:block; font:400 34px/1 'Instrument Serif',serif; color:#F6F1E8; }
+.hero .stat span { font:500 11px 'Geist Mono',monospace; color:#7D766B; text-transform:uppercase; letter-spacing:.1em; }
+.hero .gh { position:absolute; top:-14px; left:6px; color:#B8B0A4; font-size:13px; text-decoration:none;
+  border:1px solid rgba(255,255,255,.12); padding:7px 14px; border-radius:999px; transition: border-color .2s, color .2s; }
+.hero .gh:hover { border-color:#F5C451; color:#F5C451; }
+/* the page being read */
+.sheet { position:relative; aspect-ratio: 3/3.6; border-radius:14px; padding:24px 22px; overflow:hidden; transform: rotate(-2.5deg);
+  background: linear-gradient(180deg,#F7F2E8,#ECE4D4); box-shadow: 0 50px 100px -30px rgba(0,0,0,.9), 0 0 0 1px rgba(255,255,255,.1), 0 0 80px -20px rgba(245,184,61,.35);
+  animation: up 1.1s .15s cubic-bezier(.2,.7,.1,1) both; }
+.sheet .hd { display:flex; justify-content:space-between; font:600 11px 'Geist Mono',monospace; color:#3B342A; margin-bottom:16px; }
+.sheet .ln { height:7px; border-radius:4px; background:#D3C9B6; margin:9px 0; position:relative; }
+.sheet .ln.hl::after { content:''; position:absolute; inset:-4px -5px; border-radius:4px; background:var(--hl); transform-origin:left; transform:scaleX(0);
+  animation: mark 6s infinite; }
+.sheet .ln.hl.b::after { animation-delay: 1.4s; } .sheet .ln.hl.c::after { animation-delay: 2.8s; }
+@keyframes mark { 0%,8% { transform:scaleX(0); } 18%,80% { transform:scaleX(1); } 92%,100% { transform:scaleX(1); opacity:0; } }
+.sheet .ar-ln { direction:rtl; font:600 13px 'Noto Naskh Arabic',serif; color:#5A5145; margin:12px 0 6px; }
+.sheet .tot { display:flex; justify-content:space-between; margin-top:16px; padding-top:10px; border-top:1px dashed #BDB19C; font:600 12px 'Geist Mono',monospace; color:#2A241C; }
+.sheet .scan { position:absolute; left:0; right:0; height:70px; mix-blend-mode:multiply; top:-70px; pointer-events:none;
+  background: linear-gradient(180deg, transparent, rgba(245,184,61,.25) 85%, rgba(255,214,107,.9) 100%); animation: scan 3.2s cubic-bezier(.45,0,.55,1) infinite; }
+@keyframes scan { 0% { top:-70px; } 100% { top:100%; } }
+.sheet .cite { position:absolute; right:-6px; bottom:22%; font:600 11px 'Geist Mono',monospace; background:#141210; color:#F5C451; padding:6px 10px; border-radius:8px;
+  box-shadow:0 10px 30px -8px rgba(0,0,0,.8); border:1px solid rgba(245,196,81,.4); animation: pop 6s 1.2s infinite; transform-origin:right center; }
+@keyframes pop { 0%,15% { opacity:0; transform:translateX(8px) scale(.9); } 25%,85% { opacity:1; transform:none; } 100% { opacity:0; } }
+@media (max-width: 860px) { .hero { grid-template-columns:1fr; gap:24px; } .sheet { max-width:300px; justify-self:center; } .hero h1 { font-size:40px; } .hero .gh { position:static; justify-self:start; } }
+@media (prefers-reduced-motion: reduce) { .hero *, .sheet * { animation:none !important; } }
 
 /* status pill */
 .pill { display:inline-flex; align-items:center; gap:8px; padding:6px 12px; border-radius:999px; font-size:13px; font-weight:600;
@@ -125,7 +155,7 @@ footer { display:none !important; }
 /* document library */
 .lib { display:grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap:12px; }
 .dcard { border:1px solid var(--line); background:var(--card); border-radius:14px; padding:14px; }
-.dcard .ic { font-size:22px; }
+.dcard .ic { font:500 11px 'Geist Mono',monospace; letter-spacing:.1em; text-transform:uppercase; color:#F5C451; }
 .dcard .nm { font-weight:600; font-size:13.5px; color:var(--ink); margin:6px 0 8px; word-break:break-all; }
 .dcard .row { display:flex; gap:6px; flex-wrap:wrap; }
 
@@ -143,13 +173,40 @@ footer { display:none !important; }
   .tab-container { flex-wrap:wrap !important; min-width:0 !important; }
   button[role=tab] { font-size:13px !important; padding:6px 8px !important; }
   #ask-btn { min-width:0; }
+  #ask-row textarea { min-height:3.4em !important; line-height:1.45 !important; }
   .hero .chips .chip { font-size:11.5px; }
+}
+@media (max-width: 480px) {
+  #ask-row { flex-direction:column !important; gap:10px !important; }
+  #ask-row > * { width:100% !important; min-width:0 !important; flex:none !important; }
+  #ask-btn { min-height:46px; }
 }
 .foot { text-align:center; color:var(--muted); font-size:12.5px; padding:18px 0 6px; }
 .foot a { color:inherit; }
+/* preview polish: quieter blocks, amber focus, hover depth */
+.gradio-container { max-width: 1240px !important; }
+.block, .form { border-radius:18px !important; }
+.pill { background:rgba(255,255,255,.03); font-family:'Geist Mono',monospace; font-weight:500; font-size:12px; }
+.pill.on .dot { background:#5BE3A6; box-shadow:0 0 0 4px rgba(91,227,166,.15), 0 0 10px #5BE3A6; }
+button[role=tab] { color:#9A9287 !important; }
+button[role=tab].selected { color:#F6F1E8 !important; }
+button[role=tab].selected::after { background:#F5C451 !important; box-shadow:0 0 10px #F5C451; }
+button.primary { box-shadow: 0 10px 30px -10px rgba(245,184,61,.7); transition: transform .2s, box-shadow .25s !important; }
+button.primary:hover { transform: translateY(-1px); box-shadow: 0 16px 36px -10px rgba(245,184,61,.9); }
+textarea:focus, input:focus { border-color: rgba(245,184,61,.6) !important; box-shadow: 0 0 0 4px rgba(245,184,61,.12) !important; }
+.examples button, #examples button { background:rgba(255,255,255,.03) !important; border:1px solid rgba(255,255,255,.08) !important; transition: transform .2s, border-color .2s, background .2s !important; }
+.examples button:hover, #examples button:hover { transform: translateY(-2px); border-color: rgba(245,184,61,.5) !important; background: rgba(245,184,61,.06) !important; }
+.src, .field, .dcard { background:linear-gradient(180deg, rgba(255,255,255,.04), rgba(255,255,255,.015)); transition: transform .25s, border-color .25s, box-shadow .25s; }
+.src:hover, .field:hover, .dcard:hover { transform: translateY(-2px); border-color: rgba(245,184,61,.35); box-shadow: 0 20px 40px -24px rgba(245,184,61,.5); }
+.src .snip { border-inline-start-color: #F5C451; }
+.empty { border-color: rgba(255,255,255,.1); }
+.summary { background: linear-gradient(135deg, rgba(245,184,61,.08), rgba(124,201,192,.05)); }
+.trace li:before { background:#F5C451; box-shadow:0 0 8px #F5C451; }
+#chat { background: rgba(0,0,0,.25) !important; }
+#chat code, .placeholder code, .message code { background: rgba(245,184,61,.12) !important; color:#F5C451 !important; border:0 !important; }
 """
 
-TYPE_ICON = {"invoice": "🧾", "contract": "📜", "unknown": "📄"}
+TYPE_ICON = {"invoice": "Invoice", "contract": "Contract", "unknown": "Page"}
 LANG_LABEL = {"en": "EN", "ar": "عربي", "mixed": "EN + عربي", "unknown": "?"}
 
 
@@ -160,22 +217,37 @@ def esc(text: Any) -> str:
 def hero(n_docs: int, n_pages: int, repo_url: str) -> str:
     return f"""
 <div class="hero">
-  <a class="gh" href="{esc(repo_url)}" target="_blank" rel="noopener">★ Source on GitHub</a>
-  <h1>Bilingual Document AI Agent <span class="ar" dir="rtl">· وكيل المستندات</span></h1>
-  <p>Ask questions about <b>English and Arabic invoices and contracts</b>, pull out key fields, and get answers
-  where <b>every claim cites its page</b>, checked against what the agent actually read.</p>
-  <div class="chips">
-    <span class="chip">🔎 RAG · BM25 + Arabic normalisation</span>
-    <span class="chip">🤖 Gemini tool-calling agent</span>
-    <span class="chip">📌 Verified page citations</span>
-    <span class="chip">🧾 Structured field extraction</span>
-    <span class="chip">🌐 English · العربية</span>
+  <div>
+    <p class="kick">Document agent · English and Arabic</p>
+    <h1>Ask your invoices and contracts. <em>Every answer shows its page.</em>
+      <span class="ar" dir="rtl">اسأل مستنداتك بالعربية أو الإنجليزية</span></h1>
+    <p>The agent reads English and Arabic invoices and contracts and pulls out key fields.
+    Each claim cites its page, checked against what the agent read.</p>
+    <div class="chips">
+      <span class="chip">Keyword search with Arabic spelling fixes</span>
+      <span class="chip">Gemini agent with tools</span>
+      <span class="chip">Checked page citations</span>
+      <span class="chip">Field extraction</span>
+    </div>
+    <div class="stats">
+      <div class="stat"><b>{n_docs}</b><span>sample documents</span></div>
+      <div class="stat"><b>{n_pages}</b><span>pages searched</span></div>
+      <div class="stat"><b>$0</b><span>to run, free tier</span></div>
+    </div>
   </div>
-  <div class="stats">
-    <div class="stat"><b>{n_docs}</b><span>sample documents</span></div>
-    <div class="stat"><b>{n_pages}</b><span>pages indexed</span></div>
-    <div class="stat"><b>$0</b><span>to run · free tier</span></div>
+  <div class="sheet" aria-hidden="true">
+    <div class="hd"><span>INVOICE INV-2041</span><span>p.1</span></div>
+    <div class="ln" style="width:62%"></div><div class="ln" style="width:48%"></div>
+    <div class="ar-ln">فاتورة ضريبية · المبلغ المستحق</div>
+    <div class="ln" style="width:90%"></div><div class="ln hl" style="width:74%"></div>
+    <div class="ln" style="width:84%"></div><div class="ln hl b" style="width:58%"></div>
+    <div class="ln" style="width:92%"></div><div class="ln" style="width:66%"></div>
+    <div class="ln hl c" style="width:80%"></div><div class="ln" style="width:40%"></div>
+    <div class="tot"><span>Total due</span><span>SAR 18,975.00</span></div>
+    <div class="scan"></div>
+    <div class="cite">[invoice_ar.pdf p.1] checked</div>
   </div>
+  <a class="gh" href="{esc(repo_url)}" target="_blank" rel="noopener">Source on GitHub</a>
 </div>"""
 
 
@@ -193,8 +265,8 @@ def sources_html(ans: Answer | None) -> str:
         return '<div class="empty">This answer has no page citations.</div>'
     cards = []
     for c in ans.citations:
-        badge = ('<span class="badge ok">✓ verified</span>' if c.verified
-                 else '<span class="badge warn">⚠ not read by agent</span>')
+        badge = ('<span class="badge ok">checked</span>' if c.verified
+                 else '<span class="badge warn">not read by agent</span>')
         snippet = esc(c.snippet.replace("\n", " ")[:320])
         cards.append(f"""<div class="src"><div class="top"><span class="doc">{esc(c.document)}</span>
 <span class="badge page">p.{c.page}</span>{badge}</div><div class="snip" dir="auto">{snippet}…</div></div>""")
