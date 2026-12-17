@@ -17,6 +17,16 @@ from .agent import Answer
 from .extract import Extraction
 
 FONTS_HEAD = """
+<meta name="color-scheme" content="dark">
+<script>
+// Always dark, whatever the phone or computer is set to
+(function () {
+  function dark() { if (document.body && !document.body.classList.contains("dark")) document.body.classList.add("dark"); }
+  document.addEventListener("DOMContentLoaded", function () {
+    dark(); new MutationObserver(dark).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  });
+})();
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..700&family=Geist+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Noto+Naskh+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
@@ -54,6 +64,7 @@ THEME = gr.themes.Base(
 )
 
 CSS = """
+:root { color-scheme: dark; }
 :root, .dark { --ink:#EDE8DF; --muted:#9A9287; --line:rgba(255,255,255,.08); --card:rgba(255,255,255,.03); --soft:rgba(255,255,255,.05);
         --ok:#5BE3A6; --ok-bg:rgba(91,227,166,.12); --warn:#F5B83D; --warn-bg:rgba(245,184,61,.12); --brand:#F5C451; --teal:#7CC9C0; --hl:rgba(245,196,81,.28); }
 .dark { --ink:#e2e8f0; --muted:#94a3b8; --line:#232c45; --card:#121a2e; --soft:#0f1629;
